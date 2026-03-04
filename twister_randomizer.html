@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Twister Randomizer</title>
+  <style>
+    :root{
+      --bg:#0b0b0f;
+      --panel:#14141a;
+      --muted:#9aa0a6;
+      --border:#26262e;
+      --accent:#10b981;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:#e5e7eb;
+      font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    header,footer{
+      border-color:var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+    }
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+    h1{font-size:clamp(18px, 2.4vw, 24px);margin:0;font-weight:800}
+    .btn{
+      background:#1f1f29;
+      border:1px solid var(--border);
+      color:#e5e7eb;
+      padding:10px 14px;
+      border-radius:12px;
+      cursor:pointer;
+      transition:.15s ease;
+      font-weight:600;
+    }
+    .btn:hover{transform:translateY(-1px);background:#2a2a35}
+    .btn:active{transform:translateY(0);}
+    .btn-primary{background:var(--accent);border-color:#0d9f73;color:#052b22}
+    .wrap{
+      display:grid;
+      grid-template-columns:1fr;
+      min-height:calc(100% - 96px);
+    }
+    @media (min-width: 1024px){
+      .wrap{grid-template-columns:2fr 1fr;}
+    }
+    .stage{
+      display:flex;align-items:center;justify-content:center;
+      padding:16px;
+    }
+    .card{
+      position:relative;
+      width:100%;
+      max-width:1100px;
+      aspect-ratio: 16 / 10;
+      border-radius:24px;
+      overflow:hidden;
+      border:1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .back{position:absolute;inset:0}
+    .overlay{position:absolute;inset:0;background:rgba(0,0,0,.28)}
+    .center{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+    .title{
+      font-weight:900;
+      line-height:1.05;
+      text-shadow:0 3px 18px rgba(0,0,0,.5);
+      font-size:clamp(38px, 7vw, 100px);
+    }
+    .colorchip{
+      margin-top:16px;
+      font-weight:800;
+      font-size:clamp(20px, 3vw, 36px);
+      padding:8px 16px;
+      border-radius:16px;
+      background:rgba(0,0,0,.35);
+      backdrop-filter: blur(4px);
+    }
+    .hint{margin-top:10px;font-size:13px;color:#cbd5e1;opacity:.9}
+    .gridcolors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+    .swatch{height:48px;border-radius:12px;border:1px solid var(--border)}
+    aside{
+      border-left:1px solid var(--border);
+      background:rgba(255,255,255,.02);
+      padding:16px;
+    }
+    aside h2{margin:0 0 10px;font-size:18px}
+    ul.history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;align-items:center;gap:10px;background:#1a1a22;border:1px solid var(--border);padding:8px 10px;border-radius:12px}
+    .dot{width:14px;height:14px;border-radius:50%}
+    .sep{opacity:.6}
+    footer{padding:12px 16px;border-top:1px solid var(--border);color:var(--muted);display:flex;justify-content:space-between;font-size:12px}
+    kbd{background:#1f1f29;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 6px;font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Twister Randomizer</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="fsBtn" title="Volledig scherm (F)">Volledig scherm (F)</button>
+      <button class="btn" id="resetBtn" title="Reset (R)">Reset (R)</button>
+      <button class="btn btn-primary" id="nextBtn" title="Volgende (Spatie/N)">Volgende (Spatie/N)</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="stage">
+      <div class="card" id="card" aria-label="Klik voor volgende opdracht">
+        <div class="back" id="bg"></div>
+        <div class="overlay"></div>
+        <div class="center" id="center">
+          <div class="title" id="title">Klaar voor Twister?</div>
+          <div class="hint">Tik of klik, of druk op <kbd>spatie</kbd> om te starten.</div>
+          <div class="gridcolors" id="palette"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <h2>Historie (laatste 8)</h2>
+      <ul class="history" id="history"></ul>
+
+      <div style="margin-top:16px">
+        <h3 style="margin:0 0 8px;font-size:16px">Sneltoetsen</h3>
+        <div style="font-size:14px;line-height:1.9">
+          <div><kbd>Spatie</kbd> of <kbd>N</kbd> — Volgende</div>
+          <div><kbd>F</kbd> — Volledig scherm</div>
+          <div><kbd>R</kbd> — Reset</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>© <span id="year"></span> Twister Randomizer</span>
+    <span>Klik overal voor volgende opdracht · Mobile friendly</span>
+  </footer>
+
+<script>
+  const COLORS = [
+    { key: "rood", name: "Rood", hex: "#EF4444" },
+    { key: "geel", name: "Geel", hex: "#FACC15" },
+    { key: "blauw", name: "Blauw", hex: "#3B82F6" },
+    { key: "groen", name: "Groen", hex: "#22C55E" },
+  ];
+  const SIDES = [
+    { key: "links", name: "Linker" },
+    { key: "rechts", name: "Rechter" },
+  ];
+  const LIMBS = [
+    { key: "hand", name: "Hand", emoji: "🖐️" },
+    { key: "voet", name: "Voet", emoji: "🦶" },
+  ];
+
+  const state = {
+    current: null,
+    history: []
+  };
+
+  function rand(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+
+  function renderPalette(){
+    const pal = document.getElementById('palette');
+    pal.innerHTML = COLORS.map(c => `<div class="swatch" style="background:${c.hex}"></div>`).join('');
+  }
+
+  function nextDraw(){
+    const draw = {
+      color: rand(COLORS),
+      side: rand(SIDES),
+      limb: rand(LIMBS),
+      ts: Date.now()
+    };
+    state.current = draw;
+    state.history.unshift(draw);
+    state.history = state.history.slice(0,8);
+    updateUI();
+  }
+
+  function resetAll(){
+    state.current = null;
+    state.history = [];
+    updateUI();
+  }
+
+  function toggleFullscreen(){
+    const el = document.documentElement;
+    if (!document.fullscreenElement){
+      el.requestFullscreen && el.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  }
+
+  function updateUI(){
+    const bg = document.getElementById('bg');
+    const title = document.getElementById('title');
+    const center = document.getElementById('center');
+    const history = document.getElementById('history');
+
+    if (!state.current){
+      bg.style.background = "linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)";
+      title.textContent = "Klaar voor Twister?";
+      center.querySelector('.hint').style.display = "block";
+      renderPalette();
+      return (history.innerHTML = "");
+    }
+
+    const { color, side, limb } = state.current;
+    bg.style.background = color.hex;
+    title.innerHTML = `${side.name} ${limb.name} ${limb.emoji}<div class="colorchip">${color.name}</div>`;
+    center.querySelector('.hint').style.display = "none";
+    document.getElementById('palette').innerHTML = "";
+
+    history.innerHTML = state.history.map((h,i)=>{
+      return `<li class="row">
+        <span style="width:24px;opacity:.7">#${state.history.length - i}</span>
+        <span class="dot" style="background:${h.color.hex}"></span>
+        <span>${h.color.name}</span>
+        <span class="sep">·</span>
+        <span>${h.side.name}</span>
+        <span class="sep">·</span>
+        <span>${h.limb.name} ${h.limb.emoji}</span>
+      </li>`
+    }).join('');
+  }
+
+  // Events
+  document.getElementById('nextBtn').addEventListener('click', nextDraw);
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+  document.getElementById('fsBtn').addEventListener('click', toggleFullscreen);
+  document.getElementById('card').addEventListener('click', nextDraw);
+  document.addEventListener('keydown', (e)=>{
+    const k = e.key.toLowerCase();
+    if (e.code === "Space" || k === 'n'){ e.preventDefault(); nextDraw(); }
+    if (k === 'r'){ resetAll(); }
+    if (k === 'f'){ toggleFullscreen(); }
+  }, {passive:false});
+
+  // Setup
+  document.getElementById('year').textContent = new Date().getFullYear();
+  renderPalette();
+</script>
+</body>
+</html>
